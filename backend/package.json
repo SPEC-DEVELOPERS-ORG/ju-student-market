@@ -9,7 +9,12 @@
     "start": "node dist/server.js",
     "db:generate": "prisma generate",
     "db:validate": "prisma validate",
-    "db:migrate": "prisma migrate dev"
+    "db:migrate": "prisma migrate dev",
+    "db:deploy": "prisma migrate deploy",
+    "db:format": "prisma format",
+    "prebuild": "npm run db:generate",
+    "predev": "npm run db:generate",
+    "db:seed-demo": "tsx prisma/seed-demo.ts"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",
