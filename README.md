@@ -1,6 +1,6 @@
 # JU Student Market
 
-**JU Student Market** is a centralized, university-focused online marketplace for **Jimma University** students across all five campuses, with a separate, isolated advertising system for approved external local businesses.
+**JU Student Market** is a centralized, university-focused online marketplace developed for **Jimma University** students across all five campuses, with a separate, isolated advertising system for approved external local businesses.
 
 Built by **NEJM TEAM (6 Software Engineering Students)** using a **Modular Monolith** architecture.
 
