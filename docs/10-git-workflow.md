@@ -4,7 +4,7 @@ The repository uses one default branch, `main`. Abdisa ketema (`@devabdisa`) coo
 
 ## Start one assigned ticket
 
-Read [ownership](08-team-assignments.md), [backlog](09-task-backlog.md) and [contracts](03-contracts.md). Check that the prerequisite work has merged. From your local repository:
+Read [ownership](08-team-assignments.md), [backlog](09-task-backlog.md) and [contracts](03-contracts.md). Use the [API development guide](11-api-development-guide.md) for backend work and the [UI design guide](12-ui-design-guide.md) for UI work, including their AI prompt templates. Check that the prerequisite work has merged. From your local repository:
 
 ```bash
 git switch main

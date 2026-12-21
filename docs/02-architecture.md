@@ -72,4 +72,4 @@ Every module has ready-to-edit files. New feature-specific components or tests c
 | Payments | Provider TBD. Verify server-side and design idempotent callbacks, refunds and settlement with the approved provider before enabling real transactions. Capture raw webhook bytes when required by that provider. |
 | Deployment | Three processes or deployments, separate local/staging/production databases and secrets; hosting provider TBD. |
 
-See the [API contracts](03-contracts.md), [database design](04-database.md) and [file ownership](08-team-assignments.md).
+See the [API contracts](03-contracts.md), [database design](04-database.md) and [file ownership](08-team-assignments.md). Follow the [API development guide](11-api-development-guide.md) and the [UI design system](12-ui-design-guide.md) for implementation conventions and copyable AI prompts.

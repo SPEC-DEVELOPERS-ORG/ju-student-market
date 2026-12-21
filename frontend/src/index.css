@@ -1,20 +1,115 @@
+:root {
+  --font-sans: 'DM Sans', system-ui, sans-serif;
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-cta: 600;
+
+  --font-size-meta: 0.75rem;
+  --font-size-small: 0.875rem;
+  --font-size-body: 1rem;
+  --font-size-card-title: 1.25rem;
+  --font-size-section-title: 1.5rem;
+  --font-size-page-title: 2rem;
+
+  --color-background: #f7f2e8;
+  --color-surface: #fffbf3;
+  --color-ink: #080402;
+  --color-muted: #63564d;
+  --color-border: #ded1c0;
+  --color-border-strong: #8c7766;
+  --color-action: #a53e1b;
+  --color-action-hover: #843213;
+  --color-action-soft: #f3dfd3;
+  --color-on-action: #fffbf3;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --control-min-height: 44px;
+  --shadow-sm: 0 2px 8px rgb(8 4 2 / 6%);
+
+  font-family: var(--font-sans);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-regular);
+  line-height: 1.5;
+  font-synthesis-weight: none;
+  color: var(--color-ink);
+  background: var(--color-background);
+}
+
 * {
   box-sizing: border-box;
 }
 
 body {
   margin: 0;
-  font-family: system-ui, sans-serif;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+strong,
+b,
+th {
+  font-weight: var(--font-weight-medium);
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.25;
+}
+
+h1 {
+  font-size: var(--font-size-page-title);
+}
+
+h2 {
+  font-size: var(--font-size-section-title);
+}
+
+h3 {
+  font-size: var(--font-size-card-title);
+}
+
+a {
+  color: var(--color-action);
+  text-underline-offset: 0.2em;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-action);
+  outline-offset: 2px;
 }
 
 #root {
-  padding: 1rem;
+  padding: var(--space-4);
 }
 
-nav {
+#root > nav {
   display: flex;
   flex-wrap: wrap;
-  gap: 1rem;
-  padding-bottom: 1rem;
-  border-bottom: 1px solid #ddd;
+  gap: var(--space-4);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--color-border);
 }

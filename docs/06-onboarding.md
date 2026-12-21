@@ -54,6 +54,8 @@ The health endpoint returns `{"status":"ok"}` when Express is running. It is a p
 
 ## Before opening a PR
 
+Follow the [API development and AI prompt guide](11-api-development-guide.md) for Express features and the [UI design system and AI prompt guide](12-ui-design-guide.md) for both React applications. These guides contain the common coding and visual standards and a reusable prompt for your assigned ticket. The shared global styles already provide the typography, colors and spacing tokens.
+
 Run the checks appropriate for your changed applications.
 
 ```bash

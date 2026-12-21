@@ -27,6 +27,8 @@ Feature modules, pages and routes are scaffolded. The shared schema, initial mig
 - [Team assignments and exact file ownership](docs/08-team-assignments.md)
 - [Implementation backlog](docs/09-task-backlog.md)
 - [Git and review workflow](docs/10-git-workflow.md)
+- [API development and AI prompt guide](docs/11-api-development-guide.md)
+- [UI design system and AI prompt guide](docs/12-ui-design-guide.md)
 - [Original system design and architecture PDF](docs/JU%20Student%20Market.pdf)
 
 ## Quick start
