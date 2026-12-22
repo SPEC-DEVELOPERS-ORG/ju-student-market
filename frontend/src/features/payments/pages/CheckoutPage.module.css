@@ -1,0 +1,6 @@
+.page { max-width: 480px; margin: 0 auto; padding: var(--space-6) var(--space-4); }
+.card { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: var(--space-6); }
+.actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.primary, .secondary { min-height: var(--control-min-height); padding: var(--space-2) var(--space-4); border-radius: var(--radius-md); font-weight: var(--font-weight-medium); }
+.primary { border: 1px solid var(--color-action); background: var(--color-action); color: var(--color-on-action); }
+.secondary { border: 1px solid var(--color-border-strong); background: var(--color-surface); color: var(--color-ink); }
