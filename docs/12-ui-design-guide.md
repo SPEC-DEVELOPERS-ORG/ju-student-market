@@ -101,7 +101,7 @@ Secondary actions use a light cream surface, ink text and a meaningful border or
 ### Both applications
 
 - Use meaningful headings, labels and actions. Avoid filler headings, unnecessary explanatory copy, decorative numbering, meaningless badges, redundant cards and excess separators.
-- Prefer restrained icons from the project's agreed icon set when they clarify an action. Use accessible text or an accessible name for interactive icons.
+- Prefer restrained outline icons from Lucide React when they clarify an action. Use roughly 18–24px icons with consistent stroke weight and accessible text or names for interactive icons. Coordinate dependency changes through Abdisa.
 - Keep feature-specific components, CSS, API functions and types in the feature's assigned directory. CSS Modules or carefully scoped feature classes protect other pages from style collisions. Abdisa owns the common shell, global styles and shared components.
 - Use the shared request helper in `src/shared/http.ts`, the session context, and the assigned feature's `api.ts` for typed data fetching. Keep layout components focused on presentation.
 
