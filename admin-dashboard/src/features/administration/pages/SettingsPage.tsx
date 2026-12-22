@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react'
 import type { FormEvent } from 'react'
 import { ApiError } from '../../../shared/http'
 import { fetchSettings, saveSettings } from '../api'
-import { AccessMessage, DataState, PageHeader, SampleNotice } from '../components'
+import { AccessMessage, DataState, PageHeader, RefreshButton, SampleNotice } from '../components'
 import { formatDate } from '../format'
 import { sampleSettings } from '../sampleData'
 import type { PlatformSettings, SettingsData } from '../types'
@@ -92,7 +92,7 @@ export function SettingsPage() {
   const { data, error, loading, refresh } = useAdministrationQuery(load, mode !== 'blocked')
   return <main className={styles.page}>
     <PageHeader title="Platform settings">
-      {mode !== 'blocked' && <button className={styles.secondaryButton} type="button" onClick={refresh} disabled={loading}>Refresh</button>}
+      {mode !== 'blocked' && <RefreshButton onRefresh={refresh} loading={loading} />}
     </PageHeader>
     {mode === 'blocked' ? <AccessMessage /> : <>
       {mode === 'sample' && <SampleNotice />}
