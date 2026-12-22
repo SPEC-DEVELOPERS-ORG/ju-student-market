@@ -91,7 +91,7 @@ Product query parameters: `q`, `campusId`, `categoryId`, `condition`, `minPriceM
 | GET | /admin/payments, /admin/refunds, /admin/payouts, /admin/commissions | SUPER_ADMIN; financial records and reconciliation. |
 | POST | /admin/payments/:id/refunds, /admin/orders/:id/payouts | SUPER_ADMIN; approved provider operations and audit, with idempotency. |
 
-**Promotions and business advertising — Yesuf**
+**Student promotions — Yesuf**
 
 | Method | Path | Access and purpose |
 |---|---|---|
@@ -100,6 +100,11 @@ Product query parameters: `q`, `campusId`, `categoryId`, `condition`, `minPriceM
 | GET | /me/promotions | Verified student; own campaigns. |
 | GET, POST, PATCH | /admin/promotion-packages, /admin/promotion-packages/:id | SUPER_ADMIN; configure packages. |
 | GET, PATCH | /admin/promotions, /admin/promotions/:id | SUPER_ADMIN; review/approve/pause. |
+
+**Business applications and advertising — Seid Shafi**
+
+| Method | Path | Access and purpose |
+|---|---|---|
 | GET, POST | /business/applications | Authenticated BUSINESS_ADVERTISER; view or submit own application. |
 | GET | /business/advertisement-packages | Business advertiser; active packages. |
 | GET, POST | /business/advertisements | Approved business; own ads and submissions. |

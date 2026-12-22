@@ -12,7 +12,8 @@ Abdisa maintains `backend/prisma/schema.prisma`, `backend/prisma.config.ts` and 
 | Orders and delivery | Order, OrderItem, OrderStatusHistory, DeliveryRecord, DeliveryEvent | Tehdi Seid |
 | Disputes and reviews | Dispute, DisputeEvidence, DisputeMessage, DisputeResolution, TransactionReview | Tehdi Seid |
 | Payments | Payment, PaymentEvent, Commission, Refund, Payout, FinancialLedgerEntry | Anwar Aliyi |
-| Promotions and advertising | PromotionPackage, StudentPromotion, PromotionPayment, Business, BusinessMember, BusinessVerification, AdvertisementPackage, Advertisement, AdvertisementPayment, AdvertisementEvent | Yesuf, with Anwar owning provider verification |
+| Student promotions | PromotionPackage, StudentPromotion, PromotionPayment | Yesuf, with Anwar owning provider verification |
+| Business applications and advertising | Business, BusinessMember, BusinessVerification, AdvertisementPackage, Advertisement, AdvertisementPayment, AdvertisementEvent | Seid Shafi, with Anwar owning provider verification |
 | Platform records | AuditLog, PlatformSetting | Abdisa ketema |
 
 ## Initial invariants
