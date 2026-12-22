@@ -10,3 +10,14 @@ export function parseId(value: unknown): string {
   }
   return value
 }
+
+export function parsePagination(query: { page?: unknown; limit?: unknown }) {
+  const page = Number(query.page ?? 1)
+  const limit = Number(query.limit ?? 20)
+  if ([!Number.isInteger(page), page < 1, page > 100000, !Number.isInteger(limit), limit < 1, limit > 100].includes(true)) {
+    throw new ApiError(400, 'VALIDATION_ERROR', 'Please correct the highlighted fields.', {
+      page: 'Use a page of 1 or more and a limit from 1 to 100.',
+    })
+  }
+  return { page, limit }
+}

@@ -149,3 +149,39 @@ export async function handlePaymentEvent(rawBody: Buffer, signature: string | un
     return { received: true }
   })
 }
+
+const paymentFields = {
+  id: true, orderId: true, amountMinor: true, currency: true, status: true, createdAt: true,
+} as const
+
+export async function listPayments(page: number, limit: number, buyerId?: string) {
+  const db = getDb()
+  const where = buyerId ? { order: { buyerId } } : {}
+  const [items, total] = await db.$transaction([
+    db.payment.findMany({
+      where,
+      select: buyerId ? paymentFields : { ...paymentFields, provider: true, providerReference: true },
+      orderBy: { createdAt: 'desc' },
+      skip: (page - 1) * limit,
+      take: limit,
+    }),
+    db.payment.count({ where }),
+  ])
+  return { items, page, limit, total }
+}
+
+export async function listPayouts(page: number, limit: number, sellerId: string) {
+  const db = getDb()
+  const where = { sellerId }
+  const [items, total] = await db.$transaction([
+    db.payout.findMany({
+      where,
+      select: paymentFields,
+      orderBy: { createdAt: 'desc' },
+      skip: (page - 1) * limit,
+      take: limit,
+    }),
+    db.payout.count({ where }),
+  ])
+  return { items, page, limit, total }
+}

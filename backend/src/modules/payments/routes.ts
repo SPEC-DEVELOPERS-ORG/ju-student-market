@@ -1,3 +1,5 @@
+import { requireRole } from '../../shared/auth.js'
+import { getAdminPayments, getMyPayments, getMyPayouts } from './controller.js'
 import { Router } from 'express'
 import { requireAuth, requireVerifiedStudent } from '../../shared/auth.js'
 import { getOrderPayments, postPaymentIntent, postPaymentWebhook } from './controller.js'
@@ -11,3 +13,7 @@ paymentsRouter.get('/orders/:id/payments', requireAuth, getOrderPayments)
 // Register the verified provider callback at "/" on this dedicated raw-body router.
 export const paymentWebhookRouter = Router()
 paymentWebhookRouter.post('/', postPaymentWebhook)
+
+paymentsRouter.get('/me/payments', requireVerifiedStudent, getMyPayments)
+paymentsRouter.get('/me/payouts', requireVerifiedStudent, getMyPayouts)
+paymentsRouter.get('/admin/payments', requireRole('SUPER_ADMIN'), getAdminPayments)

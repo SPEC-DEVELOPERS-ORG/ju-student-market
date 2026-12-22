@@ -1,3 +1,5 @@
+import { listPayments, listPayouts } from './service.js'
+import { parsePagination } from './validation.js'
 // Implement payments request handlers here. Keep business rules in service.ts.
 import type { RequestHandler } from 'express'
 import { getIdentity } from '../../shared/auth.js'
@@ -16,4 +18,19 @@ export const getOrderPayments: RequestHandler = async (req, res) => {
 export const postPaymentWebhook: RequestHandler = async (req, res) => {
   const body = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0)
   sendData(res, await handlePaymentEvent(body, req.header('x-test-signature')))
+}
+
+export const getMyPayments: RequestHandler = async (req, res) => {
+  const { page, limit } = parsePagination(req.query)
+  sendData(res, await listPayments(page, limit, getIdentity(res).userId))
+}
+
+export const getMyPayouts: RequestHandler = async (req, res) => {
+  const { page, limit } = parsePagination(req.query)
+  sendData(res, await listPayouts(page, limit, getIdentity(res).userId))
+}
+
+export const getAdminPayments: RequestHandler = async (req, res) => {
+  const { page, limit } = parsePagination(req.query)
+  sendData(res, await listPayments(page, limit))
 }
