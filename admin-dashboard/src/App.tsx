@@ -1,4 +1,4 @@
-import { BrowserRouter, Link, useRoutes } from 'react-router-dom'
+import { BrowserRouter, useRoutes } from 'react-router-dom'
 import type { RouteObject } from 'react-router-dom'
 import { FeaturePlaceholder } from './shared/FeaturePlaceholder'
 import { SessionProvider } from './shared/SessionProvider'
@@ -11,6 +11,7 @@ import { paymentsRoutes } from './features/payments/routes'
 import { promotionsRoutes } from './features/promotions/routes'
 import { businessAdsRoutes } from './features/business-ads/routes'
 import { administrationRoutes } from './features/administration/routes'
+import { AdminShell } from './features/administration/components'
 
 const routes: RouteObject[] = [
   ...authRoutes,
@@ -33,18 +34,9 @@ function App() {
   return (
     <SessionProvider>
       <BrowserRouter>
-        <nav aria-label="Main navigation">
-          <Link to="/">Home</Link>
-          <Link to="/login">Sign in</Link>
-          <Link to="/students">Students</Link>
-          <Link to="/products">Manage listings</Link>
-          <Link to="/orders">Manage orders</Link>
-          <Link to="/disputes">Manage disputes</Link>
-          <Link to="/payments">Payments</Link>
-          <Link to="/promotions">Student promotions</Link>
-          <Link to="/businesses">Business applications</Link>
-        </nav>
-        <AppRoutes />
+        <AdminShell>
+          <AppRoutes />
+        </AdminShell>
       </BrowserRouter>
     </SessionProvider>
   )

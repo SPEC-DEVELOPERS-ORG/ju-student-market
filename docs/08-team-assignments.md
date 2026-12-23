@@ -1,6 +1,6 @@
 # 08 · Team assignments and exact file ownership
 
-These are the proposed six owner assignments for JU Student Market, using the GitHub collaborators supplied by Abdisa. Five feature owners build their assigned modules, while Abdisa controls shared integration and merges. Each feature has an independent backend folder, web feature folder, and admin feature folder where applicable.
+These are the seven owner assignments for JU Student Market, using the GitHub collaborators supplied by Abdisa. Six student feature owners build their assigned modules, while Abdisa controls shared integration and merges. Each feature has an independent backend folder, web feature folder, and admin feature folder where applicable.
 
 | Team member | GitHub | Responsibility | First ticket |
 |---|---|---|---|
@@ -9,7 +9,8 @@ These are the proposed six owner assignments for JU Student Market, using the Gi
 | **Abdisa ketema** | @devabdisa | Shared foundation, database, merge review, admin reporting and integration | JUSM-01 |
 | **ibnuwaba** | @ibnuwaba | Account/session entry points, student verification and academic configuration | JUSM-02 |
 | **Tehdi Seid** | @tehdi-seid | Orders, delivery, disputes and transaction reviews | JUSM-07 |
-| **Yesuf** | @yesuf-star | Messaging, notifications, student promotions and business ads | JUSM-06 |
+| **Yesuf** | @yesuf-star | Messaging, notifications and student promotions | JUSM-06 |
+| **Seid Shafi** | @seid-shafi | Business applications, advertiser verification and business advertising | JUSM-13 |
 
 ## File ownership rule
 
@@ -146,7 +147,7 @@ Orders, delivery, disputes and transaction reviews.
 
 ## Yesuf · @yesuf-star
 
-Messaging, notifications, student promotions and business ads.
+Messaging, notifications and student promotions.
 
 ### messaging
 
@@ -176,6 +177,10 @@ Messaging, notifications, student promotions and business ads.
   - `routes.tsx`, `api.ts`, `types.ts`.
   - `pages/PromotionsPage.tsx` — `/promotions`.
 
+## Seid Shafi · @seid-shafi
+
+Business applications, advertiser verification, business advertising packages and campaigns. Seid owns JUSM-13 and coordinates advertiser registration with ibnuwaba, verified advertising payments with Anwar, and notifications with Yesuf.
+
 ### business-ads
 
 - Backend folder: `backend/src/modules/business-ads/`
@@ -196,7 +201,7 @@ Messaging, notifications, student promotions and business ads.
 2. ibnuwaba implements identity and academic configuration. Abdi and Tehdi use the verification guard and its identity fields; they do not reimplement authentication.
 3. Abdi supplies product data and listing/media behavior. Tehdi consumes the agreed product/price and reservation contract; Yesuf uses safe product details for conversations and promotion pages.
 4. Tehdi owns order transitions and dispute decisions. Anwar consumes the reviewed transition helper when payment or settlement outcomes need to advance an order.
-5. Yesuf implements notification delivery and campaign workflows. Other modules call the agreed notification service; Anwar implements provider-verified payment events for all three revenue streams.
+5. Yesuf implements notification delivery and student promotion workflows. Seid owns the separate business application and advertising workflows. Other modules call Yesuf's agreed notification service; Anwar implements provider-verified payment events for all three revenue streams.
 6. Abdisa implements common audit helpers, central summaries and integrated review. Every domain owner provides their own admin pages and API routes.
 
 If a change requires a shared file, the affected owner opens or updates a task and tells Abdisa which contract needs to change. Abdisa lands it first or reviews a dedicated shared PR before the dependent ticket continues.

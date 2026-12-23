@@ -10,7 +10,8 @@ Each feature owner documents the test commands and relevant acceptance results i
 | FR-15, FR-19–20 | Test buyer/seller permissions, order snapshot, concurrent reservation, invalid transitions, delivery evidence and buyer acceptance. | Tehdi Seid |
 | FR-16–18, FR-21–24 | Test provider sandbox callbacks, invalid signatures, duplicate events, unknown provider result, exact commission arithmetic, full/partial refund, held/released payout and reconciliation. | Anwar Aliyi |
 | FR-25–27 | Open a dispute only as eligible participant, preserve evidence and financial hold, audit resolution, review only completed transaction and reject duplicate reviews. | Tehdi Seid |
-| FR-28–32, FR-36 | Test application and ad approval, provider-confirmed payment, campaign dates, ad labels, and isolation between business accounts and student data. | Yesuf + Anwar Aliyi |
+| FR-28, FR-32 | Test student promotion eligibility, approval, provider-confirmed payment, campaign dates and sponsored labels. | Yesuf + Anwar Aliyi |
+| FR-29–32, FR-36 | Test business application and ad approval, provider-confirmed payment, campaign dates, ad labels, and isolation between business accounts and student data. | Seid Shafi + Anwar Aliyi |
 | FR-34–35 | Verify administrator-only pages and API access, all-campus reports, separate revenue streams, sensitive admin actions and audit records. | Abdisa ketema |
 
 ## Cross-feature integration

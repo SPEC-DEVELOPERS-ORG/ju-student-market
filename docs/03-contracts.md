@@ -91,7 +91,7 @@ Product query parameters: `q`, `campusId`, `categoryId`, `condition`, `minPriceM
 | GET | /admin/payments, /admin/refunds, /admin/payouts, /admin/commissions | SUPER_ADMIN; financial records and reconciliation. |
 | POST | /admin/payments/:id/refunds, /admin/orders/:id/payouts | SUPER_ADMIN; approved provider operations and audit, with idempotency. |
 
-**Promotions and business advertising — Yesuf**
+**Student promotions — Yesuf**
 
 | Method | Path | Access and purpose |
 |---|---|---|
@@ -100,6 +100,11 @@ Product query parameters: `q`, `campusId`, `categoryId`, `condition`, `minPriceM
 | GET | /me/promotions | Verified student; own campaigns. |
 | GET, POST, PATCH | /admin/promotion-packages, /admin/promotion-packages/:id | SUPER_ADMIN; configure packages. |
 | GET, PATCH | /admin/promotions, /admin/promotions/:id | SUPER_ADMIN; review/approve/pause. |
+
+**Business applications and advertising — Seid Shafi**
+
+| Method | Path | Access and purpose |
+|---|---|---|
 | GET, POST | /business/applications | Authenticated BUSINESS_ADVERTISER; view or submit own application. |
 | GET | /business/advertisement-packages | Business advertiser; active packages. |
 | GET, POST | /business/advertisements | Approved business; own ads and submissions. |
@@ -117,6 +122,14 @@ Product query parameters: `q`, `campusId`, `categoryId`, `condition`, `minPriceM
 | GET | /admin/dashboard, /admin/reports, /admin/audit-logs | SUPER_ADMIN; aggregate and audit. |
 | GET, PATCH | /admin/settings | SUPER_ADMIN; approved platform configuration and audit. |
 | GET | /health | Public process health. |
+
+Administration reporting uses inclusive UTC calendar date parameters `from` and `to` (YYYY-MM-DD). The default period is the most recent 30 calendar days, with a maximum of 366 days. Dashboard marketplace metrics and moderation queues are current counts, while revenue and recent audit activity use the selected dates. Reports include revenue and counts grouped by current order, listing, verification submission, promotion and advertisement status for records created in the selected period.
+
+Revenue is grouped by currency and returned as exact minor-unit strings: `commissionMinor` (recorded commissions excluding cancelled, declined or fully refunded orders), `promotionMinor` and `advertisementMinor` (successful campaign payment records), and their sum `platformRevenueMinor`. `grossSalesMinor` and `refundsMinor` are separately displayed successful order payment and refund amounts. These reports reflect the recorded financial data and its creation dates. Settlement and reconciliation decisions remain in the payments module.
+
+Audit logs accept `from`, `to`, `q`, `action`, `targetType`, `page` and `limit`. The response returns actor identifier and display name, action, target identifier/type and timestamp, with internal metadata omitted. Audit entries are ordered newest first.
+
+The initial operational settings response is `{ values: { platformName, supportEmail, supportNotice }, updatedAt }`. PATCH accepts a partial object of those three string keys. Platform name is required when submitted (2–80 characters), support email is optional and validated if present, and support notice is limited to 500 characters. Each actual change is committed with a `PLATFORM_SETTING_UPDATED` audit event in the same transaction. Unknown keys and malformed values are rejected.
 
 ## Cross-module service handoffs
 
