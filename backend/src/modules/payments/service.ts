@@ -103,19 +103,30 @@ export async function handlePaymentEvent(rawBody: Buffer, signature: string | un
 
 async function applyPaymentEvent(event: VerifiedEvent) {
   return getDb().$transaction(async (tx) => {
-    const payment = await tx.payment.findUnique({
-      where: {
-        provider_providerReference: { provider: PROVIDER_NAME, providerReference: event.reference },
-      },
-    })
-    if (!payment) throw new ApiError(404, 'PAYMENT_NOT_FOUND', 'Payment not found.')
-    if (BigInt(event.amountMinor) !== payment.amountMinor || event.currency !== payment.currency) {
+    const where = {
+      provider_providerReference: { provider: PROVIDER_NAME, providerReference: event.reference },
+    }
+    const order = await tx.payment.findUnique({ where })
+    const promotion = await tx.promotionPayment.findUnique({ where })
+    const ad = await tx.advertisementPayment.findUnique({ where })
+    const matches = [
+      order ? { ...order, type: 'PAYMENT' as const, link: { paymentId: order.id } } : null,
+      promotion ? { ...promotion, type: 'PROMOTION_PAYMENT' as const, link: { promotionPaymentId: promotion.id } } : null,
+      ad ? { ...ad, type: 'ADVERTISEMENT_PAYMENT' as const, link: { advertisementPaymentId: ad.id } } : null,
+    ].filter((m) => m !== null)
+
+    if (matches.length !== 1) throw new ApiError(404, 'PAYMENT_NOT_FOUND', 'Payment not found.')
+    const match = matches[0]
+    if (BigInt(event.amountMinor) !== match.amountMinor) {
+      throw new ApiError(409, 'PAYMENT_MISMATCH', 'Event does not match the payment.')
+    }
+    if (event.currency !== match.currency) {
       throw new ApiError(409, 'PAYMENT_MISMATCH', 'Event does not match the payment.')
     }
 
     const saved = await tx.paymentEvent.createMany({
       data: [{
-        paymentId: payment.id,
+        ...match.link,
         provider: PROVIDER_NAME,
         eventReference: event.eventId,
         eventType: event.status,
@@ -123,32 +134,34 @@ async function applyPaymentEvent(event: VerifiedEvent) {
       }],
       skipDuplicates: true,
     })
-    if (saved.count === 0 || event.status === 'pending') return { received: true }
+    if (saved.count === 0) return { received: true }
+    if (event.status === 'pending') return { received: true }
 
     const status = event.status === 'succeeded' ? 'SUCCEEDED' : 'FAILED'
-    const changed = await tx.payment.updateMany({
-      where: { id: payment.id, status: 'PENDING' },
-      data: { status },
-    })
+    const args = { where: { id: match.id, status: 'PENDING' as const }, data: { status } } as const
+    const changed =
+      match.type === 'PAYMENT' ? await tx.payment.updateMany(args)
+      : match.type === 'PROMOTION_PAYMENT' ? await tx.promotionPayment.updateMany(args)
+      : await tx.advertisementPayment.updateMany(args)
 
     if (changed.count === 1 && status === 'SUCCEEDED') {
       await tx.financialLedgerEntry.create({
         data: {
-          referenceType: 'PAYMENT',
-          referenceId: payment.id,
+          referenceType: match.type,
+          referenceId: match.id,
           entryType: 'PAYMENT_COLLECTED',
-          eventKey: 'payment:' + payment.id + ':collected',
-          amountMinor: payment.amountMinor,
-          currency: payment.currency,
+          eventKey: match.type.toLowerCase() + ':' + match.id + ':collected',
+          amountMinor: match.amountMinor,
+          currency: match.currency,
         },
       })
-      // TODO: call Tehdi's helper here to move the order AWAITING_PAYMENT -> PAID.
+      // TODO: for order payments, call Tehdi's helper (AWAITING_PAYMENT -> PAID).
     }
 
     await recordAudit({
       action: changed.count === 1 ? 'PAYMENT_' + status : 'PAYMENT_EVENT_IGNORED',
-      targetType: 'PAYMENT',
-      targetId: payment.id,
+      targetType: match.type,
+      targetId: match.id,
       metadata: { eventId: event.eventId, eventStatus: event.status },
     }, tx)
     return { received: true }
