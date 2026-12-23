@@ -63,6 +63,13 @@ export class TestPaymentProvider implements PaymentProvider {
     return found ? { ...found } : null;
   }
 
+  /** Test helper: simulates the provider settling a payment. */
+  setStatus(reference: string, status: PaymentStatus) {
+    for (const p of this.byKey.values()) {
+      if (p.reference === reference) p.status = status
+    }
+  }
+
   sign(rawBody: Buffer): string {
     return createHmac("sha256", this.secret).update(rawBody).digest("hex");
   }

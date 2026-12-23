@@ -2,12 +2,12 @@ import { recordAudit } from '../administration/service.js'
 import type { AuthIdentity } from '../../shared/auth.js'
 import { getDb } from '../../shared/db.js'
 import { ApiError } from '../../shared/http.js'
-import { TestPaymentProvider, type PaymentProvider } from './provider.js'
+import { TestPaymentProvider, type PaymentProvider, type VerifiedEvent } from './provider.js'
 
 const PROVIDER_NAME = 'test'
 let provider: PaymentProvider | undefined
 
-function getProvider(): PaymentProvider {
+export function getProvider(): PaymentProvider {
   provider ??= new TestPaymentProvider(process.env.PAYMENT_WEBHOOK_SECRET ?? '')
   return provider
 }
@@ -86,6 +86,7 @@ export async function listOrderPayments(orderId: string, identity: AuthIdentity)
       order.buyerId === identity.userId ||
       order.sellerId === identity.userId)
   if (!allowed) throw orderNotFound()
+  await checkPendingPayments(orderId)
 
   return db.payment.findMany({
     where: { orderId },
@@ -97,6 +98,10 @@ export async function handlePaymentEvent(rawBody: Buffer, signature: string | un
   const event = getProvider().verifyWebhook(rawBody, signature)
   if (!event) throw new ApiError(400, 'INVALID_WEBHOOK', 'Webhook verification failed.')
 
+  return applyPaymentEvent(event)
+}
+
+async function applyPaymentEvent(event: VerifiedEvent) {
   return getDb().$transaction(async (tx) => {
     const payment = await tx.payment.findUnique({
       where: {
@@ -184,4 +189,22 @@ export async function listPayouts(page: number, limit: number, sellerId: string)
     db.payout.count({ where }),
   ])
   return { items, page, limit, total }
+}
+
+// Asks the provider about pending payments, in case a webhook never arrived.
+async function checkPendingPayments(orderId: string) {
+  const pending = await getDb().payment.findMany({
+    where: { orderId, provider: PROVIDER_NAME, status: 'PENDING', providerReference: { not: null } },
+  })
+  for (const payment of pending) {
+    try {
+      const result = await getProvider().getStatus(payment.providerReference!)
+      if (!result) continue
+      if (result.status === 'pending') continue
+      await applyPaymentEvent({ ...result, eventId: 'status:' + result.reference + ':' + result.status })
+    } catch {
+      // Keep the stored status if the provider cannot be checked.
+      console.warn('Payment status check failed for ' + payment.id)
+    }
+  }
 }
