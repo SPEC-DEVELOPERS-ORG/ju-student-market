@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Ban, CircleCheck, CircleX, Clock } from 'lucide-react'
 import { ApiError } from '../../../shared/http'
 import { useSession } from '../../../shared/session'
 import { getAdminPayments } from '../api'
@@ -11,6 +12,18 @@ function formatMoney(minor: string, currency: string) {
 }
 
 const label = (status: string) => status.charAt(0) + status.slice(1).toLowerCase()
+
+const statusIcons = { PENDING: Clock, SUCCEEDED: CircleCheck, FAILED: CircleX, CANCELLED: Ban }
+
+function Status({ value }: { value: AdminPayment['status'] }) {
+  const Icon = statusIcons[value]
+  return (
+    <span className={styles.status}>
+      <Icon size={16} aria-hidden="true" />
+      {label(value)}
+    </span>
+  )
+}
 
 interface Result {
   key: string
@@ -71,7 +84,7 @@ function PaymentsTable({ token }: { token: string }) {
                 <td>{new Date(payment.createdAt).toLocaleDateString()}</td>
                 <td>{payment.orderId}</td>
                 <td>{formatMoney(payment.amountMinor, payment.currency)}</td>
-                <td>{label(payment.status)}</td>
+                <td><Status value={payment.status} /></td>
                 <td>{payment.provider}</td>
                 <td>{payment.providerReference ?? 'Not assigned'}</td>
               </tr>

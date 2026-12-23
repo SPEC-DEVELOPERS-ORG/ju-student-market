@@ -7,3 +7,4 @@
 .pager { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-top: var(--space-4); }
 .button { min-height: var(--control-min-height); padding: var(--space-2) var(--space-4); border: 1px solid var(--color-border-strong); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-ink); font-weight: var(--font-weight-medium); }
 button.button:disabled { opacity: 0.6; cursor: not-allowed; }
+.status { display: inline-flex; align-items: center; gap: var(--space-1); }
