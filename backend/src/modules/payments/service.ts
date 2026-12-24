@@ -102,6 +102,8 @@ export async function handlePaymentEvent(rawBody: Buffer, signature: string | un
 }
 
 async function applyPaymentEvent(event: VerifiedEvent) {
+  const current = event.status === 'succeeded' ? await getProvider().getStatus(event.reference) : null
+  const confirmed = current?.status === 'succeeded'
   return getDb().$transaction(async (tx) => {
     const where = {
       provider_providerReference: { provider: PROVIDER_NAME, providerReference: event.reference },
@@ -134,11 +136,13 @@ async function applyPaymentEvent(event: VerifiedEvent) {
       }],
       skipDuplicates: true,
     })
-    if (saved.count === 0) return { received: true }
+    const late = confirmed && match.status === 'FAILED'
+    if (saved.count === 0 && !late) return { received: true }
     if (event.status === 'pending') return { received: true }
 
-    const status = event.status === 'succeeded' ? 'SUCCEEDED' : 'FAILED'
-    const args = { where: { id: match.id, status: 'PENDING' as const }, data: { status } } as const
+    const status: 'SUCCEEDED' | 'FAILED' = event.status === 'succeeded' ? 'SUCCEEDED' : 'FAILED'
+    const from: ('PENDING' | 'FAILED')[] = confirmed ? ['PENDING', 'FAILED'] : ['PENDING']
+    const args = { where: { id: match.id, status: { in: from } }, data: { status } }
     const changed =
       match.type === 'PAYMENT' ? await tx.payment.updateMany(args)
       : match.type === 'PROMOTION_PAYMENT' ? await tx.promotionPayment.updateMany(args)
@@ -156,6 +160,20 @@ async function applyPaymentEvent(event: VerifiedEvent) {
         },
       })
       // TODO: for order payments, call Tehdi's helper (AWAITING_PAYMENT -> PAID).
+    }
+
+    let duplicate = false
+    if (order && changed.count === 1 && status === 'SUCCEEDED') {
+      const paid = await tx.payment.count({ where: { orderId: order.orderId, status: 'SUCCEEDED' } })
+      duplicate = paid > 1
+    }
+    if (duplicate || (status === 'SUCCEEDED' && match.status === 'FAILED')) {
+      await recordAudit({
+        action: 'PAYMENT_REVIEW_REQUIRED',
+        targetType: match.type,
+        targetId: match.id,
+        metadata: { eventId: event.eventId, confirmed, duplicate },
+      }, tx)
     }
 
     await recordAudit({

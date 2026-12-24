@@ -58,7 +58,7 @@ export function CheckoutPage() {
     }
   }
 
-  const latest = payments?.[0]
+  const latest = payments?.find((p) => p.status === "SUCCEEDED") ?? payments?.[0]
 
   return (
     <main className={styles.page}>
