@@ -16,6 +16,8 @@ Each feature owner documents the test commands and relevant acceptance results i
 
 ## Cross-feature integration
 
+Run `npm run test:sessions --prefix backend` after migration and build with `DATABASE_URL` pointing to an isolated PostgreSQL database whose name ends in `_test`. The suite calls `GET /api/v1/admin/settings` with synthetic sessions. It checks that revoking one session preserves another, expired and suspended sessions receive 401, and a demoted administrator receives 403 on the next request. CI runs this suite before the administration checks.
+
 Test a synthetic verified buyer and seller through listing publication, search, private messaging, purchase request, seller reservation, sandbox payment confirmation, delivery and acceptance. Confirm the commission record, supported payout result and one review per participant. Repeat with a dispute, refund or failed provider operation. Verify repeated callbacks and concurrent reservations do not duplicate records.
 
 Check mobile and desktop layouts, keyboard navigation, readable error/empty/loading states, URL reloads, route permissions and a fresh PostgreSQL migration. Test rejected and unauthorized requests, missing files, duplicate identifiers and unavailable providers. Inspect actual public API responses for exposure of restricted fields.
