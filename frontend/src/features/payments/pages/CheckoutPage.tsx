@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom'
 import { ApiError } from '../../../shared/http'
 import { useSession } from '../../../shared/session'
 import { createPaymentIntent, getOrderPayments } from '../api'
+import { StatusIcon } from '../StatusIcon'
 import type { Payment, PaymentStatus } from '../types'
 import styles from './CheckoutPage.module.css'
 
@@ -72,7 +73,7 @@ export function CheckoutPage() {
             {payments === null ? (
               error ? null : <p>Loading payment status...</p>
             ) : (
-              <p role="status">{latest ? statusText[latest.status] : 'No payment started yet.'}</p>
+              <p role="status">{latest ? <StatusIcon status={latest.status} /> : null} {latest ? statusText[latest.status] : 'No payment started yet.'}</p>
             )}
             {latest ? <p>{formatMoney(latest.amountMinor, latest.currency)}</p> : null}
             <div className={styles.actions}>

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { ApiError } from '../../../shared/http'
 import { useSession } from '../../../shared/session'
 import { getMyPayments, getMyPayouts } from '../api'
+import { StatusIcon } from '../StatusIcon'
 import type { Page, Payment, Payout } from '../types'
 import styles from './PaymentHistoryPage.module.css'
 
@@ -58,7 +59,7 @@ function History({ title, empty, token, load }: HistoryProps) {
             <li key={item.id} className={styles.row}>
               <span>{new Date(item.createdAt).toLocaleDateString()}</span>
               <span>{formatMoney(item.amountMinor, item.currency)}</span>
-              <span>{label(item.status)}</span>
+              <span><StatusIcon status={item.status} /> {label(item.status)}</span>
             </li>
           ))}
         </ul>
