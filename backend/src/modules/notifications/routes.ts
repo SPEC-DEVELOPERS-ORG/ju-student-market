@@ -1,4 +1,21 @@
-import { Router } from 'express'
+import { Router } from 'express';
+import { requireAuth } from '../../shared/auth.js';
 
-// Yesuf owns the notifications API routes. Register only the paths in the API contract.
-export const notificationsRouter = Router()
+import {
+  getNotifications, 
+  readNotification,
+} from './controller.js';
+
+export const notificationsRouter = Router();
+
+notificationsRouter.get(
+  '/notifications',
+  requireAuth,
+  getNotifications
+);
+
+notificationsRouter.patch(
+  '/notifications/:id/read',
+  requireAuth,
+  readNotification
+);
