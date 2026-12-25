@@ -1,4 +1,6 @@
 // Implement messaging business rules and database operations here.
+import type { Prisma } from '../../generated/prisma/client.js';
+
 import { getDb } from '../../shared/db.js';
 import { ApiError } from '../../shared/http.js';
 
@@ -92,7 +94,13 @@ export async function listConversations(userId: string) {
   });
 
   return Promise.all(
-    rows.map(async (row) => ({
+    rows.map(async (row: {
+      id: string;
+      participants: Array<{
+        user: { id: string };
+        lastReadAt: Date | null;
+      }>;
+    }) => ({
       ...row,
       unreadCount: await getDb().message.count({
         where: {
@@ -292,7 +300,7 @@ export async function sendMessage(
     );
   }
 
-  return getDb().$transaction(async (tx) => {
+  return getDb().$transaction(async (tx: Prisma.TransactionClient) => {
     const message = await tx.message.create({
       data: {
         conversationId,

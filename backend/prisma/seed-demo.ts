@@ -1,5 +1,6 @@
 import 'dotenv/config'
 import { getDb } from '../src/shared/db.js'
+import { Prisma } from '../src/generated/prisma/client.js'
 
 if (process.env.NODE_ENV === 'production') {
   throw new Error('Demo reference data cannot be loaded in production.')
@@ -8,7 +9,7 @@ if (process.env.NODE_ENV === 'production') {
 const db = getDb()
 
 try {
-  await db.$transaction(async (tx) => {
+  await db.$transaction(async (tx: Prisma.TransactionClient) => {
     for (const [index, label] of ['A', 'B'].entries()) {
       const code = `DEMO-${label}`
       const campus = await tx.campus.upsert({
