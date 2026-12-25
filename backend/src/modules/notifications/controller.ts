@@ -1,3 +1,14 @@
+
+import { getIdentity } from '../../shared/auth.js';
+import { sendData } from '../../shared/http.js';
+
+import {
+  listNotifications,
+  markNotificationRead,
+} from './service.js';
+
+import { parseNotificationId } from './validation.js';
+
 type NotificationRequest = {
   params: Record<string, string>;
 };
@@ -13,29 +24,29 @@ type Request = NotificationRequest;
 type RequestHandler = NotificationRequestHandler;
 type Response = NotificationResponse;
 
-import { getIdentity } from '../../shared/auth.js';
-import { sendData } from '../../shared/http.js';
+export const getNotifications: RequestHandler = async (
+  _req: Request,
+  res: Response
+) => {
+  const { userId } = getIdentity(res);
 
-import {
-  listNotifications,
-  markNotificationRead,
-} from './service.js';
+  const notifications = await listNotifications(userId);
 
-import { parseNotificationId } from './validation.js';
-
-export const getNotifications: RequestHandler = async (_req: Request, res: Response) => {
-  return sendData(
-    res,
-    await listNotifications(getIdentity(res).userId)
-  );
+  return sendData(res, notifications);
 };
 
-export const readNotification: RequestHandler = async (req: Request, res: Response) => {
-  return sendData(
-    res,
-    await markNotificationRead(
-      getIdentity(res).userId,
-      parseNotificationId(req.params.id)
-    )
+export const readNotification: RequestHandler = async (
+  req: Request,
+  res: Response
+) => {
+  const { userId } = getIdentity(res);
+
+  const notificationId = parseNotificationId(req.params.id);
+
+  const notification = await markNotificationRead(
+    userId,
+    notificationId
   );
+
+  return sendData(res, notification);
 };

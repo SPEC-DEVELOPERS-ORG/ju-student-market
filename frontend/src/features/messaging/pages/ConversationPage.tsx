@@ -1,3 +1,4 @@
+
 import {
   useCallback,
   useEffect,
@@ -40,6 +41,29 @@ function dateLabel(value: string) {
         hour: 'numeric',
         minute: '2-digit',
       }).format(date)
+}
+
+function getParticipantName(
+  person?: {
+    name?: string
+    displayName?: string
+    fullName?: string
+  },
+) {
+  return (
+    person?.name?.trim() ||
+    person?.displayName?.trim() ||
+    person?.fullName?.trim() ||
+    'Student'
+  )
+}
+
+function sortMessages(messages: Message[]) {
+  return [...messages].sort(
+    (a, b) =>
+      new Date(a.createdAt).getTime() -
+      new Date(b.createdAt).getTime(),
+  )
 }
 
 export function ConversationPage() {
@@ -96,8 +120,12 @@ export function ConversationPage() {
           return
         }
 
+        const loadedMessages = sortMessages(
+          getItems(messageResult),
+        )
+
         setConversation(found)
-        setMessages(getItems(messageResult))
+        setMessages(loadedMessages)
 
         void markConversationRead(
           session.token,
@@ -145,6 +173,8 @@ export function ConversationPage() {
     [conversation, session?.user.id],
   )
 
+  const participantName = getParticipantName(otherPerson)
+
   async function handleSend(
     event: FormEvent<HTMLFormElement>,
   ) {
@@ -171,12 +201,30 @@ export function ConversationPage() {
         { body },
       )
 
-      setMessages((current) => [
-        ...current,
-        created,
-      ])
+      setMessages((current) =>
+        sortMessages([
+          ...current,
+          created,
+        ]),
+      )
+
+      setConversation((current) => {
+        if (!current) {
+          return current
+        }
+
+        return {
+          ...current,
+          latestMessage: created,
+        }
+      })
 
       setDraft('')
+
+      void markConversationRead(
+        session.token,
+        conversationId,
+      ).catch(() => undefined)
     } catch (cause) {
       setSendError(
         cause instanceof ApiError
@@ -187,12 +235,6 @@ export function ConversationPage() {
       setSending(false)
     }
   }
-
-  const participantName =
-    otherPerson?.name ??
-    otherPerson?.displayName ??
-    otherPerson?.fullName ??
-    'Student'
 
   return (
     <main className="mx-auto flex min-h-[75vh] w-full max-w-5xl flex-col px-4 py-6 text-[#080402] sm:px-6">
@@ -397,7 +439,7 @@ export function ConversationPage() {
                 }
                 placeholder="Write your message…"
                 rows={1}
-                maxLength={5000}
+                maxLength={4000}
                 disabled={sending}
               />
 

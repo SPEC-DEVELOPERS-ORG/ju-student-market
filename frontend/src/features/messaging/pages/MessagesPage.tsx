@@ -1,3 +1,4 @@
+
 import {
   useCallback,
   useEffect,
@@ -36,7 +37,9 @@ function otherParticipant(
 function preview(conversation: Conversation) {
   const message =
     conversation.latestMessage ??
-    conversation.lastMessage
+    conversation.lastMessage ??
+    conversation.messages?.[0] ??
+    null
 
   return message?.body?.trim() || 'No messages yet'
 }
@@ -161,11 +164,18 @@ export function MessagesPage() {
 
   const sorted = useMemo(
     () =>
-      [...conversations].sort(
-        (a, b) =>
-          new Date(b.updatedAt ?? b.createdAt).getTime() -
-          new Date(a.updatedAt ?? a.createdAt).getTime(),
-      ),
+      [...conversations].sort((a, b) => {
+        const aTime =
+          a.latestMessage?.createdAt ?? a.createdAt
+
+        const bTime =
+          b.latestMessage?.createdAt ?? b.createdAt
+
+        return (
+          new Date(bTime).getTime() -
+          new Date(aTime).getTime()
+        )
+      }),
     [conversations],
   )
 
@@ -327,9 +337,10 @@ export function MessagesPage() {
                 : undefined
 
               const name =
-                person?.name ??
-                person?.displayName ??
-                person?.fullName
+                person?.name?.trim() ||
+                person?.displayName?.trim() ||
+                person?.fullName?.trim() ||
+                'Student'
 
               const context = conversation.product?.title
                 ? `Product · ${conversation.product.title}`
@@ -338,6 +349,10 @@ export function MessagesPage() {
                   : 'Private conversation'
 
               const unread = conversation.unreadCount ?? 0
+
+              const latestMessageTime =
+                conversation.latestMessage?.createdAt ??
+                conversation.createdAt
 
               return (
                 <li key={conversation.id}>
@@ -349,7 +364,7 @@ export function MessagesPage() {
                       className="flex size-12 shrink-0 items-center justify-center rounded-full bg-[#F3DFD3] text-lg font-medium text-[#843213]"
                       aria-hidden="true"
                     >
-                      {(name ?? 'S')
+                      {name
                         .slice(0, 1)
                         .toUpperCase()}
                     </div>
@@ -362,15 +377,9 @@ export function MessagesPage() {
 
                         <time
                           className="text-xs text-[#63564D]"
-                          dateTime={
-                            conversation.updatedAt ??
-                            conversation.createdAt
-                          }
+                          dateTime={latestMessageTime}
                         >
-                          {formatTime(
-                            conversation.updatedAt ??
-                              conversation.createdAt,
-                          )}
+                          {formatTime(latestMessageTime)}
                         </time>
                       </div>
 

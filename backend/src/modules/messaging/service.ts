@@ -1,4 +1,4 @@
-// Implement messaging business rules and database operations here.
+
 import type { Prisma } from '../../generated/prisma/client.js';
 
 import { getDb } from '../../shared/db.js';
@@ -16,38 +16,75 @@ const participantSelect = {
     select: {
       id: true,
       name: true,
+      email: true,
     },
   },
   lastReadAt: true,
 } as const;
 
-async function requireParticipant(
-  conversationId: string,
-  userId: string
-) {
-  const participant =
-    await getDb().conversationParticipant.findUnique({
-      where: {
-        conversationId_userId: {
-          conversationId,
-          userId,
+const conversationInclude = {
+  participants: {
+    select: participantSelect,
+  },
+  product: {
+    select: {
+      id: true,
+      title: true,
+      status: true,
+    },
+  },
+  order: {
+    select: {
+      id: true,
+      status: true,
+      item: {
+        select: {
+          titleSnapshot: true,
         },
       },
-    });
+    },
+  },
+  messages: {
+    orderBy: {
+      createdAt: 'desc',
+    },
+    take: 1,
+    select: {
+      id: true,
+      body: true,
+      senderId: true,
+      createdAt: true,
+    },
+  },
+} as const;
 
-  if (!participant) {
-    throw new ApiError(
-      404,
-      'CONVERSATION_NOT_FOUND',
-      'Conversation not found.'
-    );
-  }
-
-  return participant;
+function formatParticipants<
+  T extends {
+    participants: Array<{
+      user: {
+        id: string;
+        name: string;
+        email: string;
+      };
+      lastReadAt: Date | null;
+    }>;
+  },
+>(conversation: T) {
+  return {
+    ...conversation,
+    participants: conversation.participants.map(
+      ({ user, lastReadAt }) => ({
+        ...user,
+        lastReadAt,
+      }),
+    ),
+  };
 }
 
 export async function listConversations(userId: string) {
-  const rows = await getDb().conversation.findMany({
+  const db = getDb();
+
+  const rows = await db.conversation.findMany({
     where: {
       participants: {
         some: { userId },
@@ -56,73 +93,41 @@ export async function listConversations(userId: string) {
     orderBy: {
       createdAt: 'desc',
     },
-    include: {
-      participants: {
-        select: participantSelect,
-      },
-      product: {
-        select: {
-          id: true,
-          title: true,
-          status: true,
-        },
-      },
-      order: {
-        select: {
-          id: true,
-          status: true,
-          item: {
-            select: {
-              titleSnapshot: true,
-            },
-          },
-        },
-      },
-      messages: {
-        orderBy: {
-          createdAt: 'desc',
-        },
-        take: 1,
-        select: {
-          id: true,
-          body: true,
-          senderId: true,
-          createdAt: true,
-        },
-      },
-    },
+    include: conversationInclude,
   });
 
   return Promise.all(
-    rows.map(async (row: {
-      id: string;
-      participants: Array<{
-        user: { id: string };
-        lastReadAt: Date | null;
-      }>;
-    }) => ({
-      ...row,
-      unreadCount: await getDb().message.count({
+    rows.map(async (row) => {
+      const currentParticipant = row.participants.find(
+        (participant) => participant.user.id === userId,
+      );
+
+      const unreadCount = await db.message.count({
         where: {
           conversationId: row.id,
           senderId: {
             not: userId,
           },
           createdAt: {
-            gt:
-              row.participants.find(
-                (p) => p.user.id === userId
-              )?.lastReadAt ?? new Date(0),
+            gt: currentParticipant?.lastReadAt ?? new Date(0),
           },
         },
-      }),
-    }))
+      });
+
+      const { messages, ...conversation } = row;
+
+      return {
+        ...formatParticipants(conversation),
+        latestMessage: messages[0] ?? null,
+        unreadCount,
+      };
+    }),
   );
 }
 
 export async function createConversation(
   userId: string,
-  input: CreateConversationInput
+  input: CreateConversationInput,
 ) {
   const db = getDb();
 
@@ -142,7 +147,7 @@ export async function createConversation(
       throw new ApiError(
         404,
         'CONTEXT_NOT_FOUND',
-        'Eligible product or order context not found.'
+        'Eligible product or order context not found.',
       );
     }
 
@@ -151,6 +156,14 @@ export async function createConversation(
         ? order.sellerId
         : order.buyerId;
   } else {
+    if (!input.productId) {
+      throw new ApiError(
+        400,
+        'VALIDATION_ERROR',
+        'A product or order context is required.',
+      );
+    }
+
     const product = await db.product.findUnique({
       where: {
         id: input.productId,
@@ -170,7 +183,7 @@ export async function createConversation(
       throw new ApiError(
         404,
         'PRODUCT_NOT_AVAILABLE',
-        'Product is not available for messaging.'
+        'Product is not available for messaging.',
       );
     }
 
@@ -183,7 +196,7 @@ export async function createConversation(
       throw new ApiError(
         400,
         'INVALID_PARTICIPANT',
-        'Participant does not own this product.'
+        'Participant does not own this product.',
       );
     }
   }
@@ -205,11 +218,19 @@ export async function createConversation(
         },
       ],
     },
+    include: conversationInclude,
   });
 
-  if (existing) return existing;
+  if (existing) {
+    const { messages, ...conversation } = existing;
 
-  return db.conversation.create({
+    return {
+      ...formatParticipants(conversation),
+      latestMessage: messages[0] ?? null,
+    };
+  }
+
+  const conversation = await db.conversation.create({
     data: {
       productId: input.productId,
       orderId: input.orderId,
@@ -220,34 +241,20 @@ export async function createConversation(
         ],
       },
     },
-    include: {
-      participants: {
-        select: participantSelect,
-      },
-      product: {
-        select: {
-          id: true,
-          title: true,
-        },
-      },
-      order: {
-        select: {
-          id: true,
-          status: true,
-          item: {
-            select: {
-              titleSnapshot: true,
-            },
-          },
-        },
-      },
-    },
+    include: conversationInclude,
   });
+
+  const { messages, ...conversationData } = conversation;
+
+  return {
+    ...formatParticipants(conversationData),
+    latestMessage: messages[0] ?? null,
+  };
 }
 
 export async function listMessages(
   conversationId: string,
-  userId: string
+  userId: string,
 ) {
   await requireParticipant(conversationId, userId);
 
@@ -278,10 +285,35 @@ export async function listMessages(
   });
 }
 
+async function requireParticipant(
+  conversationId: string,
+  userId: string,
+) {
+  const participant =
+    await getDb().conversationParticipant.findUnique({
+      where: {
+        conversationId_userId: {
+          conversationId,
+          userId,
+        },
+      },
+    });
+
+  if (!participant) {
+    throw new ApiError(
+      404,
+      'CONVERSATION_NOT_FOUND',
+      'Conversation not found.',
+    );
+  }
+
+  return participant;
+}
+
 export async function sendMessage(
   conversationId: string,
   userId: string,
-  input: CreateMessageInput
+  input: CreateMessageInput,
 ) {
   await requireParticipant(conversationId, userId);
 
@@ -289,14 +321,14 @@ export async function sendMessage(
     (input.attachments ?? []).some(
       (attachment) =>
         !attachment.storageKey.startsWith(
-          `message-uploads/${userId}/`
-        )
+          `message-uploads/${userId}/`,
+        ),
     )
   ) {
     throw new ApiError(
       403,
       'ATTACHMENT_ACCESS_DENIED',
-      'Attachment does not belong to the authenticated student.'
+      'Attachment does not belong to the authenticated student.',
     );
   }
 
@@ -307,10 +339,10 @@ export async function sendMessage(
         senderId: userId,
         body: input.body,
         attachments: {
-          create: (input.attachments ?? []).map((a) => ({
-            storageKey: a.storageKey,
-            mimeType: a.mimeType,
-            sizeBytes: BigInt(a.sizeBytes),
+          create: (input.attachments ?? []).map((attachment) => ({
+            storageKey: attachment.storageKey,
+            mimeType: attachment.mimeType,
+            sizeBytes: BigInt(attachment.sizeBytes),
           })),
         },
       },
@@ -352,7 +384,7 @@ export async function sendMessage(
           conversationId,
           messageId: message.id,
         },
-        tx
+        tx,
       );
     }
 
@@ -362,7 +394,7 @@ export async function sendMessage(
 
 export async function markConversationRead(
   conversationId: string,
-  userId: string
+  userId: string,
 ) {
   await requireParticipant(conversationId, userId);
 

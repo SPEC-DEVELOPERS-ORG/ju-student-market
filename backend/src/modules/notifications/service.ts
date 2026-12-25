@@ -1,3 +1,4 @@
+
 import type { Prisma } from '../../generated/prisma/client.js';
 
 import { getDb } from '../../shared/db.js';
@@ -16,6 +17,14 @@ export type NotificationType =
   | 'BUSINESS';
 
 export type NotificationPayload = Prisma.InputJsonObject;
+
+const notificationSelect = {
+  id: true,
+  type: true,
+  payload: true,
+  readAt: true,
+  createdAt: true,
+} satisfies Prisma.NotificationSelect;
 
 export async function createNotification(
   userId: string,
@@ -36,6 +45,7 @@ export async function createNotification(
 
 export async function listNotifications(userId: string) {
   return getDb().notification.findMany({
+    // Only return notifications belonging to the authenticated user.
     where: {
       userId,
     },
@@ -43,13 +53,7 @@ export async function listNotifications(userId: string) {
       createdAt: 'desc',
     },
     take: 100,
-    select: {
-      id: true,
-      type: true,
-      payload: true,
-      readAt: true,
-      createdAt: true,
-    },
+    select: notificationSelect,
   });
 }
 
@@ -57,7 +61,10 @@ export async function markNotificationRead(
   userId: string,
   id: string
 ) {
-  const result = await getDb().notification.updateMany({
+  const db = getDb();
+
+  // Update only this user's notification if it is still unread.
+  const result = await db.notification.updateMany({
     where: {
       id,
       userId,
@@ -68,8 +75,10 @@ export async function markNotificationRead(
     },
   });
 
-  if (!result.count) {
-    const exists = await getDb().notification.findFirst({
+  // If nothing was updated, check whether the notification belongs
+  // to this user. This also allows already-read notifications to be returned.
+  if (result.count === 0) {
+    const exists = await db.notification.findFirst({
       where: {
         id,
         userId,
@@ -88,17 +97,11 @@ export async function markNotificationRead(
     }
   }
 
-  return getDb().notification.findFirstOrThrow({
+  return db.notification.findFirstOrThrow({
     where: {
       id,
       userId,
     },
-    select: {
-      id: true,
-      type: true,
-      payload: true,
-      readAt: true,
-      createdAt: true,
-    },
+    select: notificationSelect,
   });
 }
