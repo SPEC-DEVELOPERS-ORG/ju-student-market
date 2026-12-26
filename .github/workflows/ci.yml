@@ -59,4 +59,5 @@ jobs:
       - run: npm run db:deploy
       - run: npm run build
       - run: npm run db:seed-demo
+      - run: npm run test:sessions
       - run: npm run test:administration

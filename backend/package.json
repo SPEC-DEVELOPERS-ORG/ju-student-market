@@ -15,7 +15,8 @@
     "prebuild": "npm run db:generate",
     "predev": "npm run db:generate",
     "db:seed-demo": "tsx prisma/seed-demo.ts",
-    "test:administration": "tsx --test src/modules/administration/administration.test.ts"
+    "test:administration": "tsx --test src/modules/administration/administration.test.ts",
+    "test:sessions": "tsx --test src/shared/session.test.ts"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",
