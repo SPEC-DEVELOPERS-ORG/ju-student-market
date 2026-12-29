@@ -7,7 +7,7 @@ import { app } from '../../app.js'
 import { createSession } from '../../shared/auth.js'
 import { getDb } from '../../shared/db.js'
 import type { TestPaymentProvider } from './provider.js'
-import { getProvider } from './service.js'
+import { getProvider, startPromotionPayment } from './service.js'
 
 test('payments enforce access, verify webhooks and never double count', async () => {
   const connection = process.env.DATABASE_URL
@@ -102,6 +102,23 @@ test('payments enforce access, verify webhooks and never double count', async ()
     await db.payment.update({ where: { id: third.id }, data: { providerReference: 'unknown-' + run } })
     const checked = await call('GET', '/orders/' + unknown.id + '/payments', buyer.token)
     assert.equal(checked.body.data[0].status, 'PENDING')
+
+    // Promotion payment created by the promotions module, then started here.
+    const pack = await db.promotionPackage.create({ data: {
+      name: 'Fixture ' + run, durationDays: 7, priceMinor: 5000n, placementRules: {},
+    } })
+    const promotion = await db.studentPromotion.create({ data: {
+      productId: order.productId, packageId: pack.id, status: 'AWAITING_PAYMENT',
+    } })
+    const promoPayment = await db.promotionPayment.create({ data: {
+      promotionId: promotion.id, provider: 'PENDING_PROVIDER_SETUP',
+      idempotencyKey: randomUUID(), amountMinor: 5000n, currency: 'ETB',
+    } })
+    const started = await startPromotionPayment(promoPayment.id)
+    assert.deepEqual(await startPromotionPayment(promoPayment.id), started)
+    assert.equal(await hook(started.providerReference, 'succeeded', 'promo'), 200)
+    assert.equal((await db.promotionPayment.findUniqueOrThrow({ where: { id: promoPayment.id } })).status, 'SUCCEEDED')
+    assert.equal(await db.financialLedgerEntry.count({ where: { referenceId: promoPayment.id } }), 1)
 
     const history = await call('GET', '/me/payments', buyer.token)
     assert.equal(history.body.data.total, 3)

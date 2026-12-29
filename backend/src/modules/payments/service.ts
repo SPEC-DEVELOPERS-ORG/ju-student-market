@@ -239,3 +239,30 @@ async function checkPendingPayments(orderId: string) {
     }
   }
 }
+
+// Called by the promotions module after it has created the payment and checked ownership.
+// Safe to call again: the same idempotency key gives the same provider reference.
+export async function startPromotionPayment(paymentId: string) {
+  const db = getDb()
+  const payment = await db.promotionPayment.findUnique({ where: { id: paymentId } })
+  if (!payment) throw new ApiError(404, 'PAYMENT_NOT_FOUND', 'Payment not found.')
+  if (payment.status !== 'PENDING') {
+    throw new ApiError(409, 'PAYMENT_ALREADY_PROCESSED', 'This payment was already processed.')
+  }
+  if (payment.providerReference) return { id: payment.id, providerReference: payment.providerReference }
+
+  const amountMinor = Number(payment.amountMinor)
+  if (!Number.isSafeInteger(amountMinor) || amountMinor <= 0) {
+    throw new ApiError(409, 'INVALID_PAYMENT_AMOUNT', 'This amount cannot be paid.')
+  }
+  const intent = await getProvider().createIntent({
+    idempotencyKey: payment.idempotencyKey,
+    amountMinor,
+    currency: payment.currency,
+  })
+  await db.promotionPayment.update({
+    where: { id: payment.id },
+    data: { provider: PROVIDER_NAME, providerReference: intent.reference },
+  })
+  return { id: payment.id, providerReference: intent.reference }
+}
