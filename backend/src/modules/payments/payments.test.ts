@@ -7,7 +7,7 @@ import { app } from '../../app.js'
 import { createSession } from '../../shared/auth.js'
 import { getDb } from '../../shared/db.js'
 import type { TestPaymentProvider } from './provider.js'
-import { getProvider, startPromotionPayment } from './service.js'
+import { getProvider, startAdvertisementPayment, startPromotionPayment } from './service.js'
 
 test('payments enforce access, verify webhooks and never double count', async () => {
   const connection = process.env.DATABASE_URL
@@ -119,6 +119,22 @@ test('payments enforce access, verify webhooks and never double count', async ()
     assert.equal(await hook(started.providerReference, 'succeeded', 'promo'), 200)
     assert.equal((await db.promotionPayment.findUniqueOrThrow({ where: { id: promoPayment.id } })).status, 'SUCCEEDED')
     assert.equal(await db.financialLedgerEntry.count({ where: { referenceId: promoPayment.id } }), 1)
+
+    const business = await db.business.create({ data: { name: 'Fixture ' + run, category: 'Fixture' } })
+    const adPack = await db.advertisementPackage.create({ data: {
+      name: 'Fixture ' + run, durationDays: 7, priceMinor: 5000n, placementRules: {},
+    } })
+    const ad = await db.advertisement.create({ data: {
+      businessId: business.id, packageId: adPack.id, title: 'Fixture', content: 'Fixture', status: 'AWAITING_PAYMENT',
+    } })
+    const adPayment = await db.advertisementPayment.create({ data: {
+      advertisementId: ad.id, provider: 'PENDING_PROVIDER_SETUP',
+      idempotencyKey: randomUUID(), amountMinor: 5000n, currency: 'ETB',
+    } })
+    const adStarted = await startAdvertisementPayment(adPayment.id)
+    assert.deepEqual(await startAdvertisementPayment(adPayment.id), adStarted)
+    assert.equal(await hook(adStarted.providerReference, 'succeeded', 'ad'), 200)
+    assert.equal((await db.advertisementPayment.findUniqueOrThrow({ where: { id: adPayment.id } })).status, 'SUCCEEDED')
 
     const history = await call('GET', '/me/payments', buyer.token)
     assert.equal(history.body.data.total, 3)
