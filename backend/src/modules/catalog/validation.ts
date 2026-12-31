@@ -5,16 +5,8 @@ import type {
   CreateProductInput,
   ProductFilters,
   ProductSort,
+  UpdateProductInput,
 } from './service.js'
-
-function invalid(field: string, message: string): never {
-  throw new ApiError(
-    400,
-    'VALIDATION_ERROR',
-    'Please correct the highlighted fields.',
-    { [field]: message },
-  )
-}
 
 const uuidRegex =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
@@ -33,6 +25,15 @@ const sorts: readonly ProductSort[] = [
   'price_asc',
   'price_desc',
 ]
+
+function invalid(field: string, message: string): never {
+  throw new ApiError(
+    400,
+    'VALIDATION_ERROR',
+    'Please correct the highlighted fields.',
+    { [field]: message },
+  )
+}
 
 function positiveInt(
   value: unknown,
@@ -75,25 +76,72 @@ function priceValue(
 ): string | undefined {
   if (value === undefined) return undefined
 
-  if (typeof value !== 'string' || !/^\d+$/.test(value)) {
+  if (
+    typeof value !== 'string' ||
+    !/^\d+$/.test(value) ||
+    BigInt(value) > 9223372036854775807n
+  ) {
     return invalid(field, 'Enter a valid non-negative integer price.')
-  }
-
-  if (BigInt(value) > 9223372036854775807n) {
-    return invalid(field, 'The price is too large.')
   }
 
   return value
 }
 
+function requiredText(
+  value: unknown,
+  field: string,
+  max: number,
+): string {
+  if (
+    typeof value !== 'string' ||
+    !value.trim() ||
+    value.trim().length > max
+  ) {
+    return invalid(field, `Enter text up to ${max} characters.`)
+  }
+
+  return value.trim()
+}
+
+function optionalText(
+  value: unknown,
+  field: string,
+  max: number,
+): string | undefined {
+  if (value === undefined) return undefined
+
+  return requiredText(value, field, max)
+}
+
+function productCondition(value: unknown): ProductCondition {
+  if (
+    typeof value !== 'string' ||
+    !conditions.includes(value as ProductCondition)
+  ) {
+    return invalid('condition', 'Choose a valid product condition.')
+  }
+
+  return value as ProductCondition
+}
+
+function validateProductId(value: string | string[] | undefined): string {
+  if (typeof value !== 'string' || !uuidRegex.test(value)) {
+    return invalid('id', 'Enter a valid product ID.')
+  }
+
+  return value
+}
+
+export function parseProductId(
+  value: string | string[] | undefined,
+): string {
+  return validateProductId(value)
+}
+
 export function parseProductQuery(
   query: Record<string, unknown>,
 ): ProductFilters {
-  const conditionValue = optionalFilter(
-    query.condition,
-    'condition',
-    30,
-  )
+  const conditionValue = optionalFilter(query.condition, 'condition', 30)
 
   if (
     conditionValue !== undefined &&
@@ -111,15 +159,8 @@ export function parseProductQuery(
     invalid('sort', 'Choose a supported sorting option.')
   }
 
-  const minPriceMinor = priceValue(
-    query.minPriceMinor,
-    'minPriceMinor',
-  )
-
-  const maxPriceMinor = priceValue(
-    query.maxPriceMinor,
-    'maxPriceMinor',
-  )
+  const minPriceMinor = priceValue(query.minPriceMinor, 'minPriceMinor')
+  const maxPriceMinor = priceValue(query.maxPriceMinor, 'maxPriceMinor')
 
   if (
     minPriceMinor !== undefined &&
@@ -148,11 +189,7 @@ export function parseProductQuery(
 export function parseCreateProduct(
   body: unknown,
 ): CreateProductInput {
-  if (
-    body === null ||
-    typeof body !== 'object' ||
-    Array.isArray(body)
-  ) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
     invalid('body', 'A valid product object is required.')
   }
 
@@ -173,68 +210,106 @@ export function parseCreateProduct(
     }
   }
 
-  const categoryId = data.categoryId
-  const campusId = data.campusId
-  const title = data.title
-  const description = data.description
-  const priceMinor = data.priceMinor
-  const condition = data.condition
-
-  if (
-    typeof categoryId !== 'string' ||
-    !uuidRegex.test(categoryId)
-  ) {
+  if (typeof data.categoryId !== 'string' || !uuidRegex.test(data.categoryId)) {
     invalid('categoryId', 'Enter a valid category ID.')
   }
 
-  if (
-    typeof campusId !== 'string' ||
-    !uuidRegex.test(campusId)
-  ) {
+  if (typeof data.campusId !== 'string' || !uuidRegex.test(data.campusId)) {
     invalid('campusId', 'Enter a valid campus ID.')
   }
 
   if (
-    typeof title !== 'string' ||
-    !title.trim() ||
-    title.trim().length > 120
-  ) {
-    invalid('title', 'Title is required and must not exceed 120 characters.')
-  }
-
-  if (
-    typeof description !== 'string' ||
-    !description.trim() ||
-    description.trim().length > 5000
-  ) {
-    invalid(
-      'description',
-      'Description is required and must not exceed 5000 characters.',
-    )
-  }
-
-  if (
-    typeof priceMinor !== 'string' ||
-    !/^\d+$/.test(priceMinor) ||
-    BigInt(priceMinor) < 1n ||
-    BigInt(priceMinor) > 9223372036854775807n
+    typeof data.priceMinor !== 'string' ||
+    !/^\d+$/.test(data.priceMinor) ||
+    BigInt(data.priceMinor) < 1n ||
+    BigInt(data.priceMinor) > 9223372036854775807n
   ) {
     invalid('priceMinor', 'Enter a valid positive integer price.')
   }
 
-  if (
-    typeof condition !== 'string' ||
-    !conditions.includes(condition as ProductCondition)
-  ) {
-    invalid('condition', 'Choose a valid product condition.')
+  return {
+    categoryId: data.categoryId,
+    campusId: data.campusId,
+    title: requiredText(data.title, 'title', 120),
+    description: requiredText(data.description, 'description', 5000),
+    priceMinor: data.priceMinor,
+    condition: productCondition(data.condition),
+  }
+}
+
+export function parseUpdateProduct(
+  body: unknown,
+): UpdateProductInput {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    invalid('body', 'A valid product object is required.')
   }
 
-  return {
-    categoryId,
-    campusId,
-    title: title.trim(),
-    description: description.trim(),
-    priceMinor,
-    condition: condition as ProductCondition,
+  const data = body as Record<string, unknown>
+
+  const allowedFields = [
+    'categoryId',
+    'campusId',
+    'title',
+    'description',
+    'priceMinor',
+    'condition',
+  ]
+
+  for (const key of Object.keys(data)) {
+    if (!allowedFields.includes(key)) {
+      invalid(key, 'This field is not allowed.')
+    }
   }
+
+  if (Object.keys(data).length === 0) {
+    invalid('body', 'Provide at least one field to update.')
+  }
+
+  const result: UpdateProductInput = {}
+
+  if (data.categoryId !== undefined) {
+    if (
+      typeof data.categoryId !== 'string' ||
+      !uuidRegex.test(data.categoryId)
+    ) {
+      invalid('categoryId', 'Enter a valid category ID.')
+    }
+    result.categoryId = data.categoryId
+  }
+
+  if (data.campusId !== undefined) {
+    if (
+      typeof data.campusId !== 'string' ||
+      !uuidRegex.test(data.campusId)
+    ) {
+      invalid('campusId', 'Enter a valid campus ID.')
+    }
+    result.campusId = data.campusId
+  }
+
+  if (data.title !== undefined) {
+    result.title = requiredText(data.title, 'title', 120)
+  }
+
+  if (data.description !== undefined) {
+    result.description = requiredText(
+      data.description,
+      'description',
+      5000,
+    )
+  }
+
+  if (data.priceMinor !== undefined) {
+    const price = priceValue(data.priceMinor, 'priceMinor')
+    if (price === undefined || BigInt(price) < 1n) {
+      invalid('priceMinor', 'Enter a valid positive integer price.')
+    }
+    result.priceMinor = price
+  }
+
+  if (data.condition !== undefined) {
+    result.condition = productCondition(data.condition)
+  }
+
+  return result
 }

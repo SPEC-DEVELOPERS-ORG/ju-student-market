@@ -35,6 +35,15 @@ export interface CreateProductInput {
   condition: ProductCondition
 }
 
+export interface UpdateProductInput {
+  categoryId?: string
+  campusId?: string
+  title?: string
+  description?: string
+  priceMinor?: string
+  condition?: ProductCondition
+}
+
 export async function getProducts(filters: ProductFilters) {
   const where: Prisma.ProductWhereInput = {
     status: 'PUBLISHED',
@@ -75,10 +84,9 @@ export async function getProducts(filters: ProductFilters) {
     }
   }
 
-  const sort = filters.sort ?? 'newest'
   const orderBy: Prisma.ProductOrderByWithRelationInput[] = []
 
-  switch (sort) {
+  switch (filters.sort ?? 'newest') {
     case 'oldest':
       orderBy.push({ createdAt: 'asc' }, { id: 'asc' })
       break
@@ -133,6 +141,7 @@ export async function getProducts(filters: ProductFilters) {
         },
       },
     }),
+
     db.product.count({ where }),
   ])
 
@@ -159,6 +168,7 @@ export async function createProduct(
       },
       select: { id: true },
     }),
+
     db.campus.findFirst({
       where: {
         id: input.campusId,
@@ -221,5 +231,166 @@ export async function createProduct(
   return {
     ...product,
     priceMinor: product.priceMinor.toString(),
+  }
+}
+
+export async function updateProduct(
+  productId: string,
+  sellerId: string,
+  input: UpdateProductInput,
+) {
+  const existing = await db.product.findUnique({
+    where: { id: productId },
+    select: {
+      id: true,
+      sellerId: true,
+      status: true,
+    },
+  })
+
+  if (!existing) {
+    throw new ApiError(
+      404,
+      'PRODUCT_NOT_FOUND',
+      'Product not found.',
+    )
+  }
+
+  if (existing.sellerId !== sellerId) {
+    throw new ApiError(
+      403,
+      'FORBIDDEN',
+      'You cannot update this product.',
+    )
+  }
+
+  if (existing.status === 'SOLD') {
+    throw new ApiError(
+      409,
+      'PRODUCT_NOT_EDITABLE',
+      'Sold products cannot be updated.',
+    )
+  }
+
+  if (input.categoryId !== undefined) {
+    const category = await db.category.findFirst({
+      where: {
+        id: input.categoryId,
+        active: true,
+      },
+      select: { id: true },
+    })
+
+    if (!category) {
+      throw new ApiError(
+        400,
+        'INVALID_CATEGORY',
+        'The selected category is unavailable.',
+      )
+    }
+  }
+
+  if (input.campusId !== undefined) {
+    const campus = await db.campus.findFirst({
+      where: {
+        id: input.campusId,
+        active: true,
+      },
+      select: { id: true },
+    })
+
+    if (!campus) {
+      throw new ApiError(
+        400,
+        'INVALID_CAMPUS',
+        'The selected campus is unavailable.',
+      )
+    }
+  }
+
+  const product = await db.product.update({
+    where: { id: productId },
+    data: {
+      ...(input.categoryId !== undefined && {
+        categoryId: input.categoryId,
+      }),
+      ...(input.campusId !== undefined && {
+        campusId: input.campusId,
+      }),
+      ...(input.title !== undefined && {
+        title: input.title,
+      }),
+      ...(input.description !== undefined && {
+        description: input.description,
+      }),
+      ...(input.priceMinor !== undefined && {
+        priceMinor: BigInt(input.priceMinor),
+      }),
+      ...(input.condition !== undefined && {
+        condition: input.condition,
+      }),
+    },
+    select: {
+      id: true,
+      title: true,
+      description: true,
+      priceMinor: true,
+      currency: true,
+      condition: true,
+      status: true,
+      updatedAt: true,
+    },
+  })
+
+  return {
+    ...product,
+    priceMinor: product.priceMinor.toString(),
+  }
+}
+
+export async function deleteProduct(
+  productId: string,
+  sellerId: string,
+) {
+  const existing = await db.product.findUnique({
+    where: { id: productId },
+    select: {
+      id: true,
+      sellerId: true,
+      status: true,
+    },
+  })
+
+  if (!existing) {
+    throw new ApiError(
+      404,
+      'PRODUCT_NOT_FOUND',
+      'Product not found.',
+    )
+  }
+
+  if (existing.sellerId !== sellerId) {
+    throw new ApiError(
+      403,
+      'FORBIDDEN',
+      'You cannot delete this product.',
+    )
+  }
+
+  if (existing.status === 'SOLD') {
+    throw new ApiError(
+      409,
+      'PRODUCT_NOT_DELETABLE',
+      'Sold products cannot be deleted.',
+    )
+  }
+
+  await db.product.delete({
+    where: { id: productId },
+  })
+
+  return {
+    id: productId,
+    deleted: true,
   }
 }
