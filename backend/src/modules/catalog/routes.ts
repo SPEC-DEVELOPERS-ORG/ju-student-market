@@ -1,4 +1,13 @@
 import { Router } from 'express'
+import { requireVerifiedStudent } from '../../shared/auth.js'
+import { create, listProducts } from './controller.js'
 
-// Abdi Abduljebar owns the catalog API routes. Register only the paths in the API contract.
 export const catalogRouter = Router()
+
+catalogRouter.get('/products', listProducts)
+
+catalogRouter.post(
+  '/products',
+  requireVerifiedStudent,
+  create,
+)
