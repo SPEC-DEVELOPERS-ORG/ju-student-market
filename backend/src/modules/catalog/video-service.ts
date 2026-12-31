@@ -1,4 +1,3 @@
-
 import { unlink } from 'node:fs/promises'
 import path from 'node:path'
 import type { VideoType } from '../../generated/prisma/enums.js'
@@ -26,11 +25,15 @@ export async function addProductVideo(
   file: Express.Multer.File,
   type: VideoType,
   durationSeconds: number,
+  requestId?: string,
 ) {
   try {
     const product = await db.product.findUnique({
       where: { id: productId },
-      select: { sellerId: true, status: true },
+      select: {
+        sellerId: true,
+        status: true,
+      },
     })
 
     if (!product) {
@@ -45,18 +48,66 @@ export async function addProductVideo(
       throw new ApiError(400, 'PRODUCT_SOLD', 'Cannot modify a sold product.')
     }
 
+    if (requestId) {
+      const request = await db.productVideoRequest.findUnique({
+        where: { id: requestId },
+      })
+
+      if (!request || request.productId !== productId) {
+        throw new ApiError(
+          404,
+          'REQUEST_NOT_FOUND',
+          'Video request not found for this product.',
+        )
+      }
+
+      if (request.status !== 'PENDING') {
+        throw new ApiError(
+          400,
+          'REQUEST_ALREADY_PROCESSED',
+          'This video request has already been processed.',
+        )
+      }
+    }
+
     const storageKey = `products/${file.filename}`
 
-    const video = await db.productVideo.create({
-      data: {
-        productId,
-        uploaderId,
-        type,
-        storageKey,
-        mimeType: file.mimetype,
-        sizeBytes: BigInt(file.size),
-        durationSeconds,
-      },
+    const video = await db.$transaction(async (tx) => {
+      const createdVideo = await tx.productVideo.create({
+        data: {
+          productId,
+          uploaderId,
+          type,
+          storageKey,
+          mimeType: file.mimetype,
+          sizeBytes: BigInt(file.size),
+          durationSeconds,
+          ...(requestId ? { requestId } : {}),
+        },
+      })
+
+      if (requestId) {
+        const updatedRequest = await tx.productVideoRequest.updateMany({
+          where: {
+            id: requestId,
+            productId,
+            status: 'PENDING',
+          },
+          data: {
+            status: 'FULFILLED',
+          },
+        })
+
+        if (updatedRequest.count !== 1) {
+          throw new ApiError(
+            409,
+            'REQUEST_ALREADY_PROCESSED',
+            'This video request has already been processed.',
+          )
+        }
+      }
+
+      return createdVideo
     })
 
     return {
@@ -77,7 +128,11 @@ export async function listProductVideos(productId: string) {
   })
 
   if (!product || product.status !== 'PUBLISHED') {
-    throw new ApiError(404, 'PRODUCT_NOT_FOUND', 'Published product not found.')
+    throw new ApiError(
+      404,
+      'PRODUCT_NOT_FOUND',
+      'Published product not found.',
+    )
   }
 
   const videos = await db.productVideo.findMany({

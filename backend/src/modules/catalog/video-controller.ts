@@ -1,8 +1,8 @@
-
 import type { RequestHandler } from 'express'
 import { getIdentity } from '../../shared/auth.js'
 import { ApiError, sendData } from '../../shared/http.js'
 import { parseProductId } from './validation.js'
+
 import {
   addProductVideo,
   deleteProductVideo,
@@ -50,12 +50,18 @@ export const uploadProductVideo: RequestHandler = async (req, res) => {
   const type = parseVideoType(req.body.type)
   const duration = parseDuration(req.body.durationSeconds)
 
+  const requestId =
+    req.body.requestId === undefined || req.body.requestId === ''
+      ? undefined
+      : parseProductId(req.body.requestId)
+
   const video = await addProductVideo(
     productId,
     identity.userId,
     req.file,
     type,
     duration,
+    requestId,
   )
 
   sendData(res, video, 201)
