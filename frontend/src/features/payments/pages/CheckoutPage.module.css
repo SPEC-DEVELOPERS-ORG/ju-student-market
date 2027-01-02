@@ -1,0 +1,9 @@
+.page { max-width: 720px; margin: 0 auto; padding: var(--space-6) var(--space-4); }
+.card { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: var(--space-6); margin-bottom: var(--space-6); }
+.list { list-style: none; margin: 0; padding: 0; }
+.row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-2); padding: var(--space-3) 0; border-bottom: 1px solid var(--color-border); }
+.pager { display: flex; gap: var(--space-3); margin-top: var(--space-4); }
+.button { min-height: var(--control-min-height); padding: var(--space-2) var(--space-4); border: 1px solid var(--color-border-strong); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-ink); font-weight: var(--font-weight-medium); }
+.page h1, .page h2 { font-weight: var(--font-weight-medium); line-height: 1.25; }
+button.button:disabled { opacity: 0.6; cursor: not-allowed; }.page h1 { font-weight: var(--font-weight-medium); }
+button.primary:disabled, button.secondary:disabled { opacity: 0.6; }
