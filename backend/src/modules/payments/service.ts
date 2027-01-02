@@ -141,6 +141,34 @@ async function applyPaymentEvent(event: VerifiedEvent) {
     if (event.status === 'pending') return { received: true }
 
     const status: 'SUCCEEDED' | 'FAILED' = event.status === 'succeeded' ? 'SUCCEEDED' : 'FAILED'
+    if (order && status === 'SUCCEEDED') {
+      const others = await tx.payment.count({
+        where: { orderId: order.orderId, status: 'SUCCEEDED', id: { not: order.id } },
+      })
+      if (others > 0) {
+        // Only one payment per order can be SUCCEEDED, so record and flag the extra one.
+        let isNew = true
+        if (confirmed) {
+          const added = await tx.financialLedgerEntry.createMany({
+            data: [{
+              referenceType: 'PAYMENT', referenceId: order.id, entryType: 'DUPLICATE_COLLECTION',
+              eventKey: 'payment:' + order.id + ':collected',
+              amountMinor: order.amountMinor, currency: order.currency,
+            }],
+            skipDuplicates: true,
+          })
+          isNew = added.count === 1
+        }
+        if (isNew) {
+          await recordAudit({
+            action: 'PAYMENT_REVIEW_REQUIRED', targetType: 'PAYMENT', targetId: order.id,
+            metadata: { eventId: event.eventId, confirmed, duplicate: true },
+          }, tx)
+        }
+        return { received: true }
+      }
+    }
+
     const from: ('PENDING' | 'FAILED')[] = confirmed ? ['PENDING', 'FAILED'] : ['PENDING']
     const args = { where: { id: match.id, status: { in: from } }, data: { status } }
     const changed =
@@ -162,17 +190,12 @@ async function applyPaymentEvent(event: VerifiedEvent) {
       // TODO: for order payments, call Tehdi's helper (AWAITING_PAYMENT -> PAID).
     }
 
-    let duplicate = false
-    if (order && changed.count === 1 && status === 'SUCCEEDED') {
-      const paid = await tx.payment.count({ where: { orderId: order.orderId, status: 'SUCCEEDED' } })
-      duplicate = paid > 1
-    }
-    if (duplicate || (status === 'SUCCEEDED' && match.status === 'FAILED')) {
+    if ((status === 'SUCCEEDED' && match.status === 'FAILED')) {
       await recordAudit({
         action: 'PAYMENT_REVIEW_REQUIRED',
         targetType: match.type,
         targetId: match.id,
-        metadata: { eventId: event.eventId, confirmed, duplicate },
+        metadata: { eventId: event.eventId, confirmed },
       }, tx)
     }
 

@@ -138,6 +138,19 @@ test('payments enforce access, verify webhooks and never double count', async ()
 
     const history = await call('GET', '/me/payments', buyer.token)
     assert.equal(history.body.data.total, 3)
+
+    // A second successful attempt is recorded once and flagged, not a server error.
+    const twice = await newOrder()
+    const path = '/orders/' + twice.id + '/payment-intent'
+    const one = (await call('POST', path, buyer.token)).body.data
+    await hook(one.providerReference, 'failed', 'one-failed')
+    const two = (await call('POST', path, buyer.token)).body.data
+    await hook(two.providerReference, 'succeeded', 'two-ok')
+    provider.setStatus(one.providerReference, 'succeeded')
+    assert.equal(await hook(one.providerReference, 'succeeded', 'one-late'), 200)
+    assert.equal(await hook(one.providerReference, 'succeeded', 'one-late'), 200)
+    assert.equal(await db.auditLog.count({ where: { targetId: one.id, action: 'PAYMENT_REVIEW_REQUIRED' } }), 1)
+    assert.equal(await db.financialLedgerEntry.count({ where: { referenceId: one.id } }), 1)
   } finally {
     server.close()
     await db.$disconnect()
